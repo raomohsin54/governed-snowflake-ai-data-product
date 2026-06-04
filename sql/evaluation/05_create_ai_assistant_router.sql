@@ -1,0 +1,55 @@
+USE ROLE ACCOUNTADMIN;
+USE WAREHOUSE AI_WH;
+USE DATABASE AI_DATA_PRODUCT_DEV;
+USE SCHEMA EVALUATION;
+
+CREATE OR REPLACE PROCEDURE ASK_LOGISTICS_AI_ASSISTANT(USER_QUESTION STRING)
+RETURNS STRING
+LANGUAGE SQL
+AS
+$$
+DECLARE
+    ANSWER STRING;
+    QUESTION_LOWER STRING;
+BEGIN
+
+    QUESTION_LOWER := LOWER(USER_QUESTION);
+
+    IF (
+        QUESTION_LOWER LIKE '%policy%'
+        OR QUESTION_LOWER LIKE '%proof of delivery%'
+        OR QUESTION_LOWER LIKE '%finance adjustment%'
+        OR QUESTION_LOWER LIKE '%evidence%'
+        OR QUESTION_LOWER LIKE '%escalation%'
+    ) THEN
+
+        IF (
+            QUESTION_LOWER LIKE '%highest%'
+            OR QUESTION_LOWER LIKE '%rate%'
+            OR QUESTION_LOWER LIKE '%which%'
+            OR QUESTION_LOWER LIKE '%revenue%'
+            OR QUESTION_LOWER LIKE '%analytics%'
+        ) THEN
+
+            CALL AI_DATA_PRODUCT_DEV.EVALUATION.ASK_COMBINED_ANALYTICS_AND_POLICY(:USER_QUESTION) INTO :ANSWER;
+
+            RETURN 'Route selected: Combined Analytics and Policy' || '\n\n' || ANSWER;
+
+        ELSE
+
+            CALL AI_DATA_PRODUCT_DEV.DOCS.ASK_POLICY_QUESTION(:USER_QUESTION) INTO :ANSWER;
+
+            RETURN 'Route selected: Policy Search' || '\n\n' || ANSWER;
+
+        END IF;
+
+    ELSE
+
+        CALL AI_DATA_PRODUCT_DEV.SEMANTIC.ASK_STRUCTURED_ANALYTICS(:USER_QUESTION) INTO :ANSWER;
+
+        RETURN 'Route selected: Structured Analytics' || '\n\n' || ANSWER;
+
+    END IF;
+
+END;
+$$;
